@@ -1,0 +1,109 @@
+{
+  "nodePlugins": [
+    {
+      "manifest": {
+        "contractVersion": 1,
+        "type": "jev-decide",
+        "typeVersion": 1,
+        "family": "agent",
+        "name": "Jev decision",
+        "description": "Asks TypeSafe AI's Jev decision model one question about the node's input: pick one of several answers, place it on a scale, or give the probability that a statement is true. Answers come with a confidence, so a condition can send unsure cases to a language model. The relay makes the request and adds the API key; the plugin never holds it.",
+        "uiCategory": "ai",
+        "modelConfig": { "field": "model", "group": "typesafe-api" },
+        "requires": [{ "capability": "network", "reason": "Calls the System One API over HTTP." }],
+        "configSchema": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["baseUrl", "model", "apiKeySecret", "questionType", "instructions"],
+          "properties": {
+            "baseUrl": {
+              "type": "string",
+              "minLength": 1,
+              "title": "Provider URL",
+              "x-summary": "The provider's API root; the node calls <this>/v1/systemone. Your provider choice decides who processes the input.",
+              "x-placeholder": "https://inference.do-ai.run",
+              "x-resourceType": "host",
+              "x-group": "Connection"
+            },
+            "model": {
+              "type": "string",
+              "minLength": 1,
+              "title": "Model",
+              "x-summary": "The model id as your provider names it, sent as written.",
+              "x-placeholder": "typesafe-jev-1.13.0",
+              "x-resourceType": "model",
+              "x-group": "Connection"
+            },
+            "apiKeySecret": {
+              "type": "string",
+              "minLength": 1,
+              "title": "API key secret",
+              "x-summary": "Name of a secret holding the provider's API key. The relay adds it to the request.",
+              "x-resourceType": "secret",
+              "x-group": "Connection"
+            },
+            "question": {
+              "type": "string",
+              "pattern": "^[A-Za-z_][A-Za-z0-9_]{0,39}$",
+              "default": "decision",
+              "title": "Question name",
+              "x-summary": "A short name for the question, shown in the answer.",
+              "x-group": "Question"
+            },
+            "questionType": {
+              "enum": ["choice", "score", "noul"],
+              "default": "choice",
+              "title": "Kind of answer",
+              "x-summary": "choice: one of the listed answers. score: a place on the listed scale. noul: the probability that the instructions' statement is true.",
+              "x-group": "Question"
+            },
+            "instructions": {
+              "type": "string",
+              "minLength": 1,
+              "x-multiline": true,
+              "title": "Instructions",
+              "x-summary": "The question, or for noul the statement to judge.",
+              "x-group": "Question"
+            },
+            "criteria": {
+              "type": "array",
+              "x-jsonText": true,
+              "title": "Answers or scale",
+              "x-summary": "For choice, each answer with when it applies; for score, the levels lowest first. Not used for noul.",
+              "x-placeholder": "[{\"value\": \"billing\", \"description\": \"payments, invoices, refunds\"}]",
+              "x-group": "Question",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["value"],
+                "properties": { "value": { "type": "string", "minLength": 1 }, "description": { "type": "string" } }
+              }
+            },
+            "state": {
+              "enum": ["last", "flattened"],
+              "default": "last",
+              "title": "What to decide about",
+              "x-summary": "last: the newest input item. flattened: every input item, in order.",
+              "x-group": "Question"
+            },
+            "minConfidence": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1,
+              "title": "Minimum confidence",
+              "x-summary": "Optional. An answer below this, or one without a confidence, goes to the unsure port.",
+              "x-group": "Question"
+            }
+          }
+        },
+        "outputs": [
+          { "port": "out", "label": "answer" },
+          { "port": "unsure", "label": "unsure or refused" }
+        ],
+        "defaultTimeoutMs": 30000
+      },
+      "entry": "jev-decide/node.js",
+      "sandboxed": true
+    }
+  ]
+}

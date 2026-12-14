@@ -1,0 +1,12 @@
+{
+  "name": "canvas-jev-plugin",
+  "version": "0.1.0",
+  "description": "A canvas-stack node plugin that asks TypeSafe AI's Jev decision model one question per node.",
+  "license": "Apache-2.0",
+  "type": "module",
+  "private": true,
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "test": "node --test"
+  }
+}

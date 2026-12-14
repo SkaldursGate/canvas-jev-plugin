@@ -1,0 +1,8 @@
+{"name": "double-charge", "input": "I was charged twice for my subscription this month. Please refund one of them.", "expect": {"contains": "billing"}}
+{"name": "invoice-copy", "input": "Can you send me a copy of last quarter's invoice with our VAT number on it?", "expect": {"contains": "billing"}}
+{"name": "export-error", "input": "Exporting a report fails with error 500 every time since this morning.", "expect": {"contains": "technical"}}
+{"name": "page-blank", "input": "The dashboard page loads blank in Firefox, Chrome works fine.", "expect": {"contains": "technical"}}
+{"name": "password-reset", "input": "The password reset email never arrives, so I can't sign in.", "expect": {"contains": "account"}}
+{"name": "add-colleague", "input": "How do I give my colleague admin access to our workspace?", "expect": {"contains": "account"}}
+{"name": "card-declined-error", "input": "My card was declined and now the app shows an error on every page.", "expect": {"contains": "billing"}}
+{"name": "locked-after-payment", "input": "After updating my payment method I got signed out and can't get back in.", "expect": {"contains": "account"}}

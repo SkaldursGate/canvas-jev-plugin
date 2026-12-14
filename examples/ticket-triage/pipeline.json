@@ -1,0 +1,65 @@
+{
+  "contractVersion": 1,
+  "id": "jev-ticket-triage",
+  "name": "Ticket triage: Jev first, a language model when unsure",
+  "description": "Jev picks the team for a support ticket and states its confidence. When the confidence is at least the threshold on the 'confident' node, Jev's answer stands; otherwise the ticket goes to a language model. Tune the threshold with canvas-cli eval --cascade confident.",
+  "nodes": [
+    { "id": "ticket", "type": "trigger", "typeVersion": 1, "label": "The ticket", "config": {} },
+    {
+      "id": "jev",
+      "type": "jev-decide",
+      "typeVersion": 1,
+      "label": "Jev: which team?",
+      "config": {
+        "baseUrl": "https://inference.do-ai.run",
+        "model": "typesafe-jev-1.13.0",
+        "apiKeySecret": "JEV_API_KEY",
+        "question": "team",
+        "questionType": "choice",
+        "instructions": "Which team should handle this support ticket?",
+        "criteria": [
+          { "value": "billing", "description": "charges, invoices, refunds, payment methods" },
+          { "value": "technical", "description": "errors, outages, bugs, something not working" },
+          { "value": "account", "description": "sign-in, passwords, profile and access changes" }
+        ]
+      }
+    },
+    {
+      "id": "confident",
+      "type": "condition",
+      "typeVersion": 1,
+      "label": "Confident enough?",
+      "join": { "policy": "wait-all", "inboundOrder": ["c-ticket-confident", "c-jev-confident"] },
+      "config": { "operator": "numberAtLeast", "field": "confidence", "value": "0.8" }
+    },
+    {
+      "id": "fallback",
+      "type": "agent",
+      "typeVersion": 2,
+      "label": "Language model: pick the team",
+      "config": {
+        "adapter": "anthropic-api",
+        "model": "claude-haiku-5-5",
+        "apiKeySecret": "ANTHROPIC_API_KEY",
+        "promptSource": "both",
+        "prompt": "Below is a support ticket, followed by a first guess that was not confident. Decide which team should handle the ticket: billing (charges, invoices, refunds, payment methods), technical (errors, outages, bugs) or account (sign-in, passwords, profile and access). Reply with the team name alone."
+      }
+    },
+    { "id": "team", "type": "context", "typeVersion": 1, "label": "The team", "config": { "operation": "select", "selectMode": "last" } }
+  ],
+  "connections": [
+    { "id": "c-ticket-jev", "from": { "node": "ticket", "port": "out" }, "to": { "node": "jev" } },
+    { "id": "c-ticket-confident", "from": { "node": "ticket", "port": "out" }, "to": { "node": "confident" } },
+    { "id": "c-jev-confident", "from": { "node": "jev", "port": "out" }, "to": { "node": "confident" } },
+    { "id": "c-confident-team", "from": { "node": "confident", "port": "pass" }, "to": { "node": "team" } },
+    { "id": "c-confident-fallback", "from": { "node": "confident", "port": "fail" }, "to": { "node": "fallback" } },
+    { "id": "c-fallback-team", "from": { "node": "fallback", "port": "out" }, "to": { "node": "team" } }
+  ],
+  "layout": {
+    "ticket": { "x": 0, "y": 120 },
+    "jev": { "x": 260, "y": 0 },
+    "confident": { "x": 520, "y": 120 },
+    "fallback": { "x": 780, "y": 240 },
+    "team": { "x": 1040, "y": 120 }
+  }
+}
